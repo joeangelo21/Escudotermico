@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/init/env python3
 """
-ThermalShield - Otimizado para Redes
-Um monitor de segurança para GPUs NVIDIA, focado em estabilidade e controle térmico.
-Desenvolvido para ambientes Linux onde a performance e a segurança de hardware são prioridade.
+@file thermal_shield.py
+@brief NVIDIA GPU Thermal & Power Regulation Sentinel
+@author Joelson Angelo (joeangelo21)
 """
 
 import subprocess
@@ -10,60 +10,57 @@ import time
 import os
 import sys
 
-# --- CONFIGURAÇÕES ---
-# Limite térmico de segurança em Celsius
-TEMP_LIMIT = 87  
-# Limite de energia em Watts (ajustado para performance/estabilidade)
-POWER_LIMIT = 130
-# Velocidade das ventoinhas (0 a 100)
-FAN_SPEED = 85
-# Lista de processos que devem ser finalizados em caso de emergência térmica
-PROCESSOS_PARA_MATAR = ["ollama", "tradutor"] 
+# --- CONFIGURATION ---
+THERMAL_LIMIT_C = 87          # Maximum safety temperature threshold in Celsius
+POWER_LIMIT_WATTS = 130       # Power cap limit tuned for stability and performance
+TARGET_FAN_SPEED = 85         # Fixed fan speed percentage (0 to 100)
+EMERGENCY_PROCESSES = ["ollama", "translator"]
 
-def set_gpu_policy():
-    """Define as políticas de energia e ventoinhas via nvidia-smi e nvidia-settings."""
+def configure_gpu_policies():
+    """Applies power limits and fan curve configurations via nvidia-smi and nvidia-settings."""
     try:
-        subprocess.run(["sudo", "nvidia-smi", "-pl", str(POWER_LIMIT)], check=True)
+        subprocess.run(["sudo", "nvidia-smi", "-pl", str(POWER_LIMIT_WATTS)], check=True)
         subprocess.run([
-            "nvidia-settings", "-a", "[gpu:0]/GPUFanControlState=1", 
-            "-a", "[fan:0]/GPUTargetFanSpeed=" + str(FAN_SPEED)
+            "nvidia-settings", "-a", "[gpu:0]/GPUFanControlState=1",
+            "-a", "[fan:0]/GPUTargetFanSpeed=" + str(TARGET_FAN_SPEED)
         ], check=True)
-        print(f"[+] Política aplicada: {POWER_LIMIT}W | Fan em {FAN_SPEED}%.")
-    except Exception as e:
-        print(f"[!] Erro ao aplicar políticas: {e}")
+        print(f"[+] GPU policy applied: Power cap at {POWER_LIMIT_WATTS}W | Fan speed at {TARGET_FAN_SPEED}%.")
+    except Exception as error:
+        print(f"[!] Error applying GPU policies: {error}")
 
-def kill_processes():
-    """Finaliza processos críticos para evitar danos ao hardware."""
-    for proc in PROCESSOS_PARA_MATAR:
-        os.system(f"pkill -f {proc}")
-        print(f"[!] Comando de emergência enviado: {proc}")
+def terminate_heavy_processes():
+    """Terminates resource-intensive background processes during thermal emergencies to prevent hardware damage."""
+    for process_name in EMERGENCY_PROCESSES:
+        os.system(f"pkill -f {process_name}")
+        print(f"[!] Emergency termination signal sent to process: {process_name}")
 
-def monitor():
-    """Loop principal de monitoramento térmico."""
-    print(f"[*] Monitorando temperatura (Limite: {TEMP_LIMIT}C)...")
+def monitor_thermal_state():
+    """Core monitoring loop tracking live GPU junction temperatures against safety thresholds."""
+    print(f"[*] Monitoring GPU temperature (Safety Limit: {THERMAL_LIMIT_C}°C)...")
     while True:
         try:
-            cmd = ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"]
-            temp_str = subprocess.check_output(cmd).decode().strip()
-            temp = int(temp_str)
-            
-            if temp >= TEMP_LIMIT:
-                print(f"\n[!!!] ALERTA CRÍTICO: {temp}C atingiu o limite!")
-                kill_processes()
+            command = ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader"]
+            temp_output = subprocess.check_output(command).decode().strip()
+            current_temp = int(temp_output)
+
+            if current_temp >= THERMAL_LIMIT_C:
+                print(f"\n[!!!] CRITICAL THERMAL ALERT: {current_temp}°C threshold reached!")
+                terminate_heavy_processes()
                 sys.exit(1)
-            
-            print(f"Temperatura atual: {temp}C", end='\r')
+
+            print(f"Current GPU Temperature: {current_temp}°C", end='\r')
             time.sleep(5)
         except KeyboardInterrupt:
-            print("\n[*] Monitoramento encerrado pelo usuário.")
+            print("\n[*] Monitoring terminated by user.")
             break
-        except Exception as e:
-            print(f"\n[!] Erro no monitoramento: {e}")
+        except Exception as error:
+            print(f"\n[!] Error during thermal monitoring loop: {error}")
             break
 
 if __name__ == "__main__":
     if os.geteuid() != 0:
-        print("Erro: Este script exige privilégios de root (sudo).")
+        print("[-] Error: This script requires administrative root privileges (sudo).")
+        sys.exit(1)
     else:
-        set_gpu_policy()
-        monitor()
+        configure_gpu_policies()
+        monitor_thermal_state()

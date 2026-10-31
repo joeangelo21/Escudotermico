@@ -1,37 +1,35 @@
-ThermalShield 🛡️
+# Thermal Shield (ThermalShield)
 
-ThermalShield is a low-level automation and security tool designed to manage and protect hardware in high-performance workstations. Developed for Linux environments running intensive workloads—such as local LLMs, code compilation, or security audits—this script ensures your GPU remains within safe operational limits under heavy stress.
-🚀 Key Features
+A robust hardware monitoring and thermal safety utility engineered in Python for Linux environments. It interfaces directly with NVIDIA system management tools (`nvidia-smi` and `nvidia-settings`) to enforce power caps, maintain aggressive cooling fan curves, and prevent thermal throttling or hardware degradation.
 
-This is not just a monitor; it is a fail-safe agent. It interfaces directly with NVIDIA drivers to:
+## 🛡️ Key Features
 
-    Enforce Power Policies: Sets rigid power consumption limits (Power Limit) to prevent unnecessary thermal spikes.
+- **Real-Time Thermal Auditing:** Continuously tracks GPU junction temperatures via `nvidia-smi` telemetry queries.
+- **Automated Power Capping:** Enforces strict wattage limits (`nvidia-smi -pl`) optimized for system stability and thermal efficiency.
+- **Active Cooling Control:** Overrides default fan profiles to lock cooling fans at safe operational speeds.
+- **Emergency Defense Protocol:** Automatically terminates high-load background tasks (such as local AI inference servers or resource-heavy translation daemons) upon reaching critical thermal thresholds.
+- **Privilege Validation:** Ensures secure execution by verifying administrative root privileges prior to hardware state modification.
 
-    Dynamic Fan Control: Manages hardware fan curves to optimize heat dissipation.
+## 🚀 Architecture & Workflow
 
-    Active Protection (Fail-safe): Monitors GPU temperature in real-time. If the configured safety threshold is reached, it automatically terminates critical processes to prevent permanent hardware damage.
+1. **Root Verification:** Validates that the execution context holds administrative superuser permissions required for hardware adjustments.
+2. **Policy Enforcement:** Applies predefined power limits and target fan speeds to the primary NVIDIA GPU (`gpu:0`).
+3. **Polling Loop:** Enters a continuous monitoring cycle, querying core temperature metrics at regular intervals.
+4. **Emergency Mitigation:** Triggers process termination protocols and exits with an error status if temperatures breach safety limits.
 
-🛠️ Tech Stack
+## 🛠️ Usage & Execution
 
-    Language: Python 3.
+### Prerequisites
 
-    Integration: nvidia-smi and nvidia-settings.
+- Linux Operating System with NVIDIA proprietary drivers installed.
+- Administrative root privileges (`sudo`).
+- Dependencies: `nvidia-smi`, `nvidia-settings`.
 
-    Focus: Low resource footprint and high reliability for production-grade environments.
+### Execution
 
-⚙️ Installation and Usage
-Requirements
-
-    Linux OS (optimized for Debian-based systems).
-
-    NVIDIA drivers properly installed and configured.
-
-    Root privileges (sudo) to manage hardware settings.
-
-Configuration
-
-Edit the CONFIGURATIONS section at the beginning of thermal_shield.py to adjust TEMP_LIMIT, POWER_LIMIT, and the PROCESSOS_PARA_MATAR (processes to kill) list according to your needs.
-Execution
-Bash
-
+```bash
 sudo python3 thermal_shield.py
+
+📜 License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
